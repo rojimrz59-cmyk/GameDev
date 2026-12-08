@@ -1,0 +1,8 @@
+{
+  "jump": { "preset": "jump", "seed": 2 },
+  "coin": { "preset": "coin", "seed": 1 },
+  "hit": { "preset": "hit", "seed": 3 },
+  "stomp": { "preset": "bounce", "seed": 1 },
+  "win": { "preset": "win", "seed": 1 },
+  "start": { "preset": "ui", "seed": 2 }
+}

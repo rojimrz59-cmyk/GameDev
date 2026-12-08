@@ -1,0 +1,11 @@
+{
+  "name": "gamedev-skills",
+  "private": true,
+  "description": "Claude skills for making games: playtest a browser game, draw pixel-art sprites as text, synthesise sound effects.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "package": "node tools/package.mjs"
+  }
+}

@@ -1,0 +1,232 @@
+{
+  "palette": "forge",
+  "scale": 1,
+  "sprites": {
+    "hero": {
+      "outline": "k",
+      "fps": 10,
+      "animations": {
+        "idle": { "frames": [0, 1], "fps": 3 },
+        "run": [2, 3, 4, 5],
+        "jump": { "frames": [6], "loop": false }
+      },
+      "frames": [
+        [
+          "...TTTT...",
+          "..TttttT..",
+          "..tttssss.",
+          "..ttsswks.",
+          "..tsssssS.",
+          "...SSsss..",
+          "..bbbbbb..",
+          ".bbbbbbbs.",
+          ".Bbbyybbs.",
+          "..BbbbbB..",
+          "..BB..BB..",
+          "..aa..aa..",
+          "..TT..TT..",
+          "..TTT.TTT."
+        ],
+        [
+          "..........",
+          "...TTTT...",
+          "..TttttT..",
+          "..tttssss.",
+          "..ttsswks.",
+          "..tsssssS.",
+          ".bbSSsssb.",
+          ".bbbbbbbs.",
+          ".Bbbyybbs.",
+          "..BbbbbB..",
+          "..BB..BB..",
+          "..aa..aa..",
+          "..TT..TT..",
+          "..TTT.TTT."
+        ],
+        [
+          "...TTTT...",
+          "..TttttT..",
+          "..tttssss.",
+          "..ttsswks.",
+          "..tsssssS.",
+          "...SSsss..",
+          "..bbbbbb..",
+          ".bbbbbbbs.",
+          ".Bbbyybbs.",
+          "..BbbbbB..",
+          ".BB...BB..",
+          ".AA....aa.",
+          "TT.....TT.",
+          "T.......TT"
+        ],
+        [
+          "..........",
+          "...TTTT...",
+          "..TttttT..",
+          "..tttssss.",
+          "..ttsswks.",
+          "..tsssssS.",
+          "...SSsss..",
+          "..bbbbbbs.",
+          "..Bbyybbs.",
+          "..BbbbbB..",
+          "...BBBB...",
+          "...AaTT...",
+          "...aTT....",
+          "...TT....."
+        ],
+        [
+          "...TTTT...",
+          "..TttttT..",
+          "..tttssss.",
+          "..ttsswks.",
+          "..tsssssS.",
+          "...SSsss..",
+          "..bbbbbb..",
+          ".bbbbbbbs.",
+          ".Bbbyybbs.",
+          "..BbbbbB..",
+          ".BB...BB..",
+          ".aa....AA.",
+          "TT.....TT.",
+          "T.......TT"
+        ],
+        [
+          "..........",
+          "...TTTT...",
+          "..TttttT..",
+          "..tttssss.",
+          "..ttsswks.",
+          "..tsssssS.",
+          "...SSsss..",
+          "..bbbbbbs.",
+          "..Bbyybbs.",
+          "..BbbbbB..",
+          "...BBBB...",
+          "...aATT...",
+          "...ATT....",
+          "...TT....."
+        ],
+        [
+          "...TTTT..s",
+          "..TttttT.s",
+          "..tttssssb",
+          "..ttsswksb",
+          "..tsssssSb",
+          "...SSsssb.",
+          "..bbbbbb..",
+          ".bbbbbbb..",
+          ".Bbbyybb..",
+          "..BbbbbB..",
+          "..BB.BB...",
+          ".aa...aa..",
+          ".TT....TT.",
+          "TT......T."
+        ]
+      ]
+    },
+    "coin": {
+      "outline": "k",
+      "fps": 8,
+      "frames": [
+        [
+          "..yyyy..",
+          ".yywwyy.",
+          ".ywyyYy.",
+          ".ywyyYy.",
+          ".ywyyYy.",
+          ".ywyyYy.",
+          ".yyYYYy.",
+          "..yyyy.."
+        ],
+        [
+          "...yy...",
+          "..ywyy..",
+          "..wyyY..",
+          "..wyyY..",
+          "..wyyY..",
+          "..wyyY..",
+          "..yYYy..",
+          "...yy..."
+        ],
+        [
+          "...yY...",
+          "...wY...",
+          "...yY...",
+          "...yY...",
+          "...yY...",
+          "...yY...",
+          "...yY...",
+          "...yY..."
+        ],
+        { "ref": 1, "flipX": true }
+      ]
+    },
+    "slime": {
+      "mirror": "x",
+      "outline": "k",
+      "fps": 4,
+      "frames": [
+        [
+          "......",
+          "....gg",
+          "..gggg",
+          ".gglgg",
+          ".ggwkg",
+          "gggggg",
+          "GGgggg",
+          ".GGGGG"
+        ],
+        [
+          "......",
+          "......",
+          "...ggg",
+          ".gglgg",
+          "gggwkg",
+          "gggggg",
+          "GGGggg",
+          "GGGGGG"
+        ]
+      ],
+      "variants": {
+        "slime_fire": { "g": "o", "G": "R", "l": "y" },
+        "slime_ice": { "g": "c", "G": "C", "l": "w" }
+      }
+    },
+    "tiles": {
+      "origin": [0, 0],
+      "frames": [
+        [
+          "gglggggl",
+          "gGggGggg",
+          "GtGGtGGt",
+          "tttTtttt",
+          "ttTttttT",
+          "tTttttTt",
+          "tttttTtt",
+          "tTtttttt"
+        ],
+        [
+          "tttTtttt",
+          "ttTttttT",
+          "tTttttTt",
+          "tttttTtt",
+          "tTtttttt",
+          "ttttTttt",
+          "TtttttTt",
+          "ttTttttt"
+        ],
+        [
+          "aaaaAaaa",
+          "aaaaAaaa",
+          "AAAAAAAA",
+          "aAaaaaaa",
+          "aAaaaaaa",
+          "AAAAAAAA",
+          "aaaaaAaa",
+          "AAAAAAAA"
+        ]
+      ]
+    }
+  }
+}
