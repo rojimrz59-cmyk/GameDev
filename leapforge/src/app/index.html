@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leapforge</title>
+<meta name="claude:search" content="Leapforge is a browser workbench for making 2D platformer levels. Paint ground, platforms, spikes, coins and walkers on a pixel-art grid, tune the jump and run feel, synthesise retro sound effects, and press Play to test. A built-in solver simulates the real physics to prove the goal is reachable and draws the route. Exports a playable single-file game. Similar to a level editor, game-feel tuner and sfx generator in one.">
+<meta name="description" content="Platformer level editor with a physics-accurate reachability solver, game-feel tuner, sound synthesiser and one-file game export.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<!--CSS-->
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand" aria-label="Leapforge">
+      <svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" shape-rendering="crispEdges"><rect x="3" y="2" width="11" height="13" fill="#c2361f"/><rect x="3" y="2" width="10" height="11" fill="#ff5a3c"/><rect x="3" y="6" width="11" height="2" fill="#fff"/><rect x="7" y="8" width="2" height="3" fill="#fff"/><rect x="10" y="8" width="2" height="3" fill="#fff"/><rect x="8" y="9" width="1" height="2" fill="#1b1a20"/><rect x="11" y="9" width="1" height="2" fill="#1b1a20"/><rect x="0" y="6" width="3" height="2" fill="#fff"/></svg>
+      <span>Leapforge</span>
+    </div>
+    <input id="title" class="title-input" aria-label="Game title" maxlength="60" spellcheck="false">
+    <div class="top-actions">
+      <button id="undo" class="icon-btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="redo" class="icon-btn" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="help-btn" class="icon-btn" type="button" title="Shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button id="play" class="btn play" type="button" title="Play (P) · Shift+P plays from the cursor"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 1.5l8 4.5-8 4.5z" fill="currentColor"/></svg><span>Play</span></button>
+    </div>
+  </header>
+
+  <nav id="tools" class="tools" aria-label="Painting tools"></nav>
+
+  <main class="stage">
+    <div id="stage-view" class="stage-view">
+      <canvas id="stage" tabindex="0" aria-label="Level canvas. Paint with the selected tool; press P to play."></canvas>
+      <button id="pill" class="pill busy" type="button">Checking route…</button>
+      <div id="playbar" class="playbar" hidden>
+        <span>Playing: arrows or WASD to move, space to jump, down to drop</span>
+        <button id="restart" class="btn small" type="button">Restart <kbd>R</kbd></button>
+        <button id="stop" class="btn small" type="button">Edit <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="stage-foot">
+      <canvas id="minimap" aria-label="Level overview. Click to move the view."></canvas>
+      <div id="status" class="status"></div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="tabs" role="tablist" aria-label="Panels">
+      <button type="button" role="tab" data-tab="level">Level</button>
+      <button type="button" role="tab" data-tab="feel">Feel</button>
+      <button type="button" role="tab" data-tab="sound">Sound</button>
+      <button type="button" role="tab" data-tab="share">Share</button>
+    </div>
+    <div id="panel" class="panel" role="tabpanel"></div>
+  </aside>
+</div>
+
+<div id="help" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 id="help-title">Shortcuts</h2>
+    <dl class="keys">
+      <dt><kbd>1</kbd>–<kbd>7</kbd>, <kbd>E</kbd></dt><dd>Pick a tool (ground, platform, spikes, coin, walker, start, goal, eraser)</dd>
+      <dt>Left drag</dt><dd>Paint</dd>
+      <dt>Right drag</dt><dd>Erase</dd>
+      <dt><kbd>Shift</kbd> + drag</dt><dd>Fill a box</dd>
+      <dt><kbd>Alt</kbd> + click</dt><dd>Pick the tool under the cursor</dd>
+      <dt><kbd>Space</kbd> + drag, wheel</dt><dd>Pan</dd>
+      <dt><kbd>Ctrl</kbd> + wheel, <kbd>+</kbd> <kbd>-</kbd></dt><dd>Zoom</dd>
+      <dt><kbd>F</kbd></dt><dd>Frame the level</dd>
+      <dt><kbd>G</kbd></dt><dd>Grid on or off</dd>
+      <dt><kbd>P</kbd></dt><dd>Play from the start</dd>
+      <dt><kbd>Shift</kbd> + <kbd>P</kbd></dt><dd>Play from the cursor</dd>
+      <dt><kbd>Esc</kbd>, <kbd>R</kbd></dt><dd>While playing: back to editing, restart</dd>
+      <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Undo, redo</dd>
+    </dl>
+    <button id="help-close" class="btn primary" type="button">Close</button>
+  </div>
+</div>
+<!--JS-->
+</body>
+</html>

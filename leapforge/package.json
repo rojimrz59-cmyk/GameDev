@@ -1,0 +1,30 @@
+{
+  "name": "leapforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Platformer workbench: level editor, reachability solver, game-feel tuner and sound synth that export a standalone game",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --serve",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "check": "npm run typecheck && npm test && npm run build",
+    "smoke": "node scripts/smoke.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rojimrz59-cmyk/GameDev.git",
+    "directory": "leapforge"
+  },
+  "bugs": {
+    "url": "https://github.com/rojimrz59-cmyk/GameDev/issues"
+  },
+  "homepage": "https://github.com/rojimrz59-cmyk/GameDev/tree/main/leapforge#readme",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
