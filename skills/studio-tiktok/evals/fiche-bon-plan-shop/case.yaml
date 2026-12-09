@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: fiche-bon-plan-shop
+expected_outcome: |
+  Une fiche vidéo complète et directement utilisable : 3 variantes de hook (visuel, texte écran, phrase dite)
+  avec une recommandation justifiée, un script minuté où le produit apparaît dès les premières secondes,
+  un plan de tournage, des notes de montage, une légende avec mot-clé et 3 à 5 hashtags descriptifs,
+  la mention obligatoire de collaboration commerciale (affiliation) et une section de mesure.
