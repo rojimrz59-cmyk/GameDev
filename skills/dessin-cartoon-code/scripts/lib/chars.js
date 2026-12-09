@@ -328,7 +328,7 @@
     point: (t, sd) => (sd > 0 ? [93, -3, 'point'] : OFF(sd)),
     pointUp: (t, sd) => (sd > 0 ? [135, 30, 'point'] : OFF(sd)),
     hips: () => [40, -73],
-    think: (t, sd) => (sd > 0 ? [5, 200, 'fist'] : [34, -112]),
+    think: (t, sd) => (sd > 0 ? [-30, 200, 'fist'] : [34, -112]),
     shrug: () => [50, 60, 'open'],
     cross: () => [30, -120],
     hold: () => [20, -78],
@@ -352,6 +352,9 @@
   h.POSE_NAMES = Object.keys(POSES);
   const POSE_ALIAS = { repos: 'idle', salut: 'wave', coucou: 'wave', bras_leves: 'up', victoire: 'cheer', montre: 'point', pointe: 'point', mains_hanches: 'hips', reflechit: 'think', 'réfléchit': 'think', haussement: 'shrug', croises: 'cross', 'croisés': 'cross', tient: 'hold', presente: 'holdUp', applaudit: 'clap', muscle: 'flex', telephone: 'phone', 'téléphone': 'phone', peur: 'scared', calin: 'hug', 'câlin': 'hug', coeur: 'heart', 'cœur': 'heart', donne: 'give', prie: 'pray', danse: 'dance', court: 'run', marche: 'walk' };
 
+  // poses à un seul bras actif (le bras droit par défaut) : avec arms:{l:'point'} le geste passe sur le bras gauche
+  const ONE_SIDED = new Set(['wave', 'point', 'pointUp', 'think', 'facepalm', 'fist', 'phone', 'selfie', 'salute', 'give']);
+  const oneSided = (spec) => typeof spec === 'string' && ONE_SIDED.has(POSE_ALIAS[spec] || spec);
   function poseOf(spec, sd, t, seed, ph, B) { // [angle épaule, angle coude, main, devant la tête ?]
     if (Array.isArray(spec)) return spec;
     if (typeof spec === 'function') return spec(t, sd, seed, ph, B);
@@ -451,7 +454,32 @@
   }
 
   // ---------------------------------------------------------------- personnage
+  const OUTFIT_ALIAS = { tshirt: 'tee', 't-shirt': 'tee', teeshirt: 'tee', robe: 'dress', sweat: 'hoodie', capuche: 'hoodie', veste: 'jacket', costume: 'suit', manteau: 'coat', salopette: 'overalls', debardeur: 'tank', 'débardeur': 'tank', nu: 'none' };
+  h.OUTFITS = ['tee', 'tank', 'hoodie', 'jacket', 'suit', 'coat', 'dress', 'overalls', 'none'];
+  // apparence variée et reproductible (figurants, foule, casting) : h.char({ ...h.look(3), x, y, s, t })
+  // h.look(seed, { fem: true|false, ...forcé }) ; les options passées en 2e argument gagnent
+  h.look = function (seed = 0, o = {}) {
+    const r = h.rand(9173 + seed * 7919), pick = (a) => a[Math.floor(r() * a.length)];
+    const fem = o.fem ?? r() < 0.5;
+    const L = {
+      hair: fem ? pick(['long', 'long', 'bob', 'ponytail', 'bun', 'pigtails', 'curly', 'afro', 'hijab']) : pick(['short', 'short', 'spiky', 'side', 'curly', 'buzz', 'afro', 'mohawk', 'bald']),
+      hairColor: pick(['chestnut', 'chestnut', 'darkhair', 'darkhair', 'blackhair', 'blond', 'ginger', 'grayhair']),
+      skin: pick(['skin1', 'skin2', 'skin2', 'skin3', 'skin3', 'skin4', 'skin5', 'skin6']),
+      top: pick(['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'coral', 'mint', 'lavender', 'white', 'black', 'crimson', 'olive']),
+      bottom: pick(['jeans', 'jeans', 'navy', 'black', 'khaki', 'gray', 'darkbrown', 'olive']),
+      outfit: pick(fem ? ['tee', 'tee', 'hoodie', 'jacket', 'dress', 'dress', 'tank', 'overalls'] : ['tee', 'tee', 'tee', 'hoodie', 'jacket', 'tank', 'overalls', 'coat']),
+      seed,
+    };
+    if (L.hair === 'hijab') L.hairColor = pick(['purple', 'navy', 'maroon', 'teal', 'black', 'beige', 'coral']);
+    if (!fem && r() < 0.22) L.beard = pick(['full', 'stubble', 'goatee', 'mustache']);
+    if (r() < 0.18) L.glasses = pick([true, 'round', 'round', 'sun']);
+    if (r() < 0.12) { L.hat = pick(['cap', 'beanie', 'headphones', 'cowboy']); L.hatColor = pick(['red', 'blue', 'black', 'yellow', 'green']); }
+    const out = Object.assign(L, o); delete out.fem; return out;
+  };
   h.char = function (o = {}) {
+    if (o.beard === true || o.cape === true || o.scarf === true || o.backpack === true) { // true -> valeur par défaut
+      o = Object.assign({}, o); if (o.beard === true) o.beard = 'full'; if (o.cape === true) o.cape = 'red'; if (o.scarf === true) o.scarf = 'red'; if (o.backpack === true) o.backpack = 'orange';
+    }
     const S = h.S, C = S.char, kind = o.kind || 'human', K = KINDS[kind] || KINDS.human;
     if (K.blob) return blobChar(o, K);
     if (K.robot) return robotChar(o, K);
@@ -464,7 +492,7 @@
     const E = exprOf(o.expr || 'neutral');
     const turn = h.clamp(o.turn ?? 0, -1, 1), at = Math.abs(turn), sg = turn >= 0 ? 1 : -1, side = at > 0.7;
     const skin = o.skin || K.fur || 'skin2', fur = K.fur;
-    const outfit = o.outfit || (isH ? 'tee' : 'none');
+    const outfit = OUTFIT_ALIAS[o.outfit] || o.outfit || (isH ? 'tee' : 'none');
     const top = isH ? o.top || 'teal' : o.top || fur, bottom = isH ? o.bottom || 'navy' : o.bottom || K.limbs || fur, shoes = isH ? o.shoes || '#3b3b48' : o.shoes || K.limbs || h.darken(h.c(fur), 0.08);
     const hairCol = o.hairColor || o.hairCol || 'chestnut', hairStyle = o.hair ?? (isH ? 'short' : 'none');
     const walk = o.walk || 0, ph = o.phase ?? t * walk, legs = o.legs || (walk ? (o.run || walk > 1.3 ? 'run' : 'walk') : 'stand');
@@ -492,8 +520,8 @@
     const sleeveCol = isH ? top : K.limbs || fur, handCol = isH ? skin : K.limbs || fur;
     const crossed = !side && ['cross', 'croises', 'croisés'].includes(armsSpec);
     const armOf = (sd) => {
-      const spec = typeof armsSpec === 'object' && !Array.isArray(armsSpec) ? armsSpec[sd < 0 ? 'l' : 'r'] || 'idle' : armsSpec;
-      const [a1, a2, hk, frontF] = poseOf(spec, side ? sg : sd, t, seed, ph + (side && sd !== sg ? 0.5 : 0), B);
+      const perSide = typeof armsSpec === 'object' && !Array.isArray(armsSpec), spec = perSide ? armsSpec[sd < 0 ? 'l' : 'r'] || 'idle' : armsSpec;
+      const [a1, a2, hk, frontF] = poseOf(spec, perSide && oneSided(spec) ? 1 : side ? sg : sd, t, seed, ph + (side && sd !== sg ? 0.5 : 0), B);
       const [sx, sy] = sh(sd); let g = armGeom(sx, sy, side ? sg : sd, a1, a2, B.a1, B.a2);
       let d = P.through(g.s[0], g.s[1], g.e[0], g.e[1], g.hd[0], g.hd[1]);
       if (crossed) { // coudes sur les côtés, avant-bras croisés devant le torse
@@ -587,7 +615,7 @@
     else body = P.smooth([[0, -Hh], [Wd * 0.82, -Hh * 0.86], [Wd * 1.02, -Hh * 0.45], [Wd * 0.92, -Hh * 0.1], [Wd * 0.5, 0], [-Wd * 0.5, 0], [-Wd * 0.92, -Hh * 0.1], [-Wd * 1.02, -Hh * 0.45], [-Wd * 0.82, -Hh * 0.86]]);
     const shd = o.shadow === false ? '' : h.shadow(0, 0, Wd * 1.6 * (K.ghost ? 0.6 + float / 300 : 1)); let s = '';
     const armsSpec = o.arms || 'idle'; const hands = [];
-    const armOf = (sd) => { const spec = typeof armsSpec === 'object' && !Array.isArray(armsSpec) ? armsSpec[sd < 0 ? 'l' : 'r'] || 'idle' : armsSpec; const [a1, a2] = poseOf(spec, sd, t, seed, 0); const g = armGeom(sd * Wd * 0.86, -Hh * 0.42, sd, a1, a2 * 0.6, 48, 34); hands.push(g.hd); const hd = K.wings ? h.shape(P.ell(0, 26, 16, 34), K.mask ? col : h.darken(h.c(col), 0.06)) : ''; if (K.wings) return h.g(hd, { x: g.s[0], y: g.s[1], r: -sd * (a1 - 10) }); return h.tube(P.through(g.s[0], g.s[1], g.e[0], g.e[1], g.hd[0], g.hd[1]), col, 22) + h.shape(P.circle(g.hd[0], g.hd[1], 16), col, { lw: 0.9 }); };
+    const armOf = (sd) => { const perSide = typeof armsSpec === 'object' && !Array.isArray(armsSpec), spec = perSide ? armsSpec[sd < 0 ? 'l' : 'r'] || 'idle' : armsSpec; const [a1, a2] = poseOf(spec, perSide && oneSided(spec) ? 1 : sd, t, seed, 0); const g = armGeom(sd * Wd * 0.86, -Hh * 0.42, sd, a1, a2 * 0.6, 48, 34); hands.push(g.hd); const hd = K.wings ? h.shape(P.ell(0, 26, 16, 34), K.mask ? col : h.darken(h.c(col), 0.06)) : ''; if (K.wings) return h.g(hd, { x: g.s[0], y: g.s[1], r: -sd * (a1 - 10) }); return h.tube(P.through(g.s[0], g.s[1], g.e[0], g.e[1], g.hd[0], g.hd[1]), col, 22) + h.shape(P.circle(g.hd[0], g.hd[1], 16), col, { lw: 0.9 }); };
     if (K.horns) for (const sd of [-1, 1]) s += h.shape(P.roundPoly([[sd * 0.25 * Wd, -Hh * 0.96], [sd * 0.75 * Wd, -Hh * 1.22], [sd * 0.58 * Wd, -Hh * 0.88]], 8), '#fff4dc');
     s += h.shape(body, col, { lw: 1 });
     if (K.mask) s += h.flat(P.ell(0, -Hh * 0.36, Wd * 0.68, Hh * 0.34), K.belly) + h.flat(P.smooth([[0, -Hh * 0.62], [Wd * 0.5, -Hh * 0.82], [Wd * 0.72, -Hh * 0.62], [Wd * 0.5, -Hh * 0.45], [0, -Hh * 0.5], [-Wd * 0.5, -Hh * 0.45], [-Wd * 0.72, -Hh * 0.62], [-Wd * 0.5, -Hh * 0.82]]), K.belly);

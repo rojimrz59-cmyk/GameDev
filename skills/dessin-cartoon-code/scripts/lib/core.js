@@ -82,7 +82,10 @@
     lightgray: '#d9dce1', gold: '#f6c445', silver: '#c7ccd6', sky: '#8fd3ff', grass: '#6cc551', water: '#3fa7d6', wood: '#b07a4f', sand: '#f2d49b',
     skin1: '#ffe3cf', skin2: '#f9cda5', skin3: '#e5ad80', skin4: '#c98a5a', skin5: '#9a6340', skin6: '#6b4128',
     blond: '#f3cf5a', ginger: '#d9692b', chestnut: '#7a4a2a', darkhair: '#3b2a28', blackhair: '#25212b', grayhair: '#b9bcc4', mouth: '#5b1f2b', tongue: '#ff8a9a',
+    jeans: '#3b5b92', denim: '#3b5b92', khaki: '#b5a36a', olive: '#7a8a3a', maroon: '#8a2b3a', coral: '#ff7f6b', mint: '#9be3c4', lavender: '#c9b6f2', peach: '#ffc4a3', turquoise: '#2ec4b6', crimson: '#c8203c',
   };
+  // noms français -> mêmes couleurs (top: 'rouge', hairColor: 'roux'...)
+  Object.assign(NAMED, { rouge: NAMED.red, bleu: NAMED.blue, vert: NAMED.green, jaune: NAMED.yellow, rose: NAMED.pink, noir: NAMED.black, blanc: NAMED.white, gris: NAMED.gray, marron: NAMED.brown, orange: NAMED.orange, violet: NAMED.violet, turquoise: NAMED.teal, ciel: NAMED.sky, or: NAMED.gold, argent: NAMED.silver, beige: NAMED.beige, creme: NAMED.cream, 'crème': NAMED.cream, bordeaux: NAMED.maroon, kaki: NAMED.khaki, roux: NAMED.ginger, blonde: NAMED.blond, chatain: NAMED.chestnut, 'châtain': NAMED.chestnut, brun: NAMED.darkhair, bleu_marine: NAMED.navy, marine: NAMED.navy, herbe: NAMED.grass, eau: NAMED.water, bois: NAMED.wood, sable: NAMED.sand });
   h.NAMED = NAMED;
   function parse(c) {
     if (Array.isArray(c)) return c;
@@ -94,11 +97,20 @@
       return [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     }
     const m = c.match(/rgba?\(([^)]+)\)/); if (m) return m[1].split(',').slice(0, 3).map(Number);
+    const css = cssName(c); if (css) return parse(css);
     return [128, 128, 128];
+  }
+  const cssCache = new Map(); let cssCtx = null;
+  function cssName(c) { // noms CSS (salmon, gold, hotpink...) -> #rrggbb via le navigateur ; null si inconnu
+    if (!/^[a-z]+$/i.test(c)) return null; if (cssCache.has(c)) return cssCache.get(c);
+    let r = null;
+    try { cssCtx = cssCtx || document.createElement('canvas').getContext('2d'); cssCtx.fillStyle = '#010203'; cssCtx.fillStyle = c; if (cssCtx.fillStyle !== '#010203') r = cssCtx.fillStyle; } catch (e) { r = null; }
+    if (!r) console.warn('Couleur inconnue : « ' + c + ' » (gris utilisé). Utilise #rrggbb ou un nom : ' + Object.keys(NAMED).slice(0, 40).join(', ') + '…');
+    cssCache.set(c, r); return r;
   }
   const hex = (r) => '#' + r.map((v) => Math.round(h.clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
   h.rgb = parse; h.hex = (c) => hex(parse(c));
-  h.isColor = (c) => typeof c === 'string' && (c[0] === '#' || NAMED[c] !== undefined || /^rgb/.test(c));
+  h.isColor = (c) => typeof c === 'string' && (c[0] === '#' || NAMED[c] !== undefined || /^rgb/.test(c) || (/^[a-z]+$/i.test(c) && c !== 'none' && c !== 'transparent' && c !== 'currentColor'));
   h.cmix = (a, b, k) => { const A = parse(a), B = parse(b); return hex(A.map((v, i) => v + (B[i] - v) * k)); };
   h.lighten = (c, k = 0.2) => h.cmix(c, '#ffffff', k);
   h.darken = (c, k = 0.2) => h.cmix(c, '#000000', k);
@@ -251,6 +263,10 @@
     const c = h._cam; if (!c || (c.zoom === 1 && !c.rot && c.x === h.W / 2 && c.y === h.H / 2 && !c.sx && !c.sy) || p === 1) return m;
     return `<g transform="${camInv(c)} ${camStr(c, p)}">${m}</g>`;
   };
+  h.scrollX = function (m, t, speed = 600, period = h.W + 840) { // décor qui défile à l'infini (course, voiture) : deux copies côte à côte
+    const off = -((((t * speed) % period) + period) % period);
+    return h.g(m, { x: off }) + h.g(m, { x: off + period });
+  };
   h.ui = function (m) { h._ui.push(m); return ''; }; // calque d'interface net, au-dessus de tout (titres, sous-titres)
 
   // ---------------------------------------------------------------- transitions entre plans
@@ -273,16 +289,18 @@
   h.data = window.__DATA || {};
 
   function shotsOf(sc) {
-    if (sc.shots && sc.shots.length) { let t = 0; return sc.shots.map((s) => { const o = Object.assign({ dur: 2, transition: 'cut', trDur: 0.35 }, s, { start: t }); t += o.dur; return o; }); }
-    return [{ dur: sc.duration || 5, start: 0, draw: sc.draw, transition: 'cut' }];
+    if (sc.shots && sc.shots.length) { let t = 0; return sc.shots.map((s) => { const o = Object.assign({ dur: 2, transition: 'cut', trDur: 0.35 }, s, { start: t }); o.dur = s.dur ?? s.duration ?? 2; t += o.dur; return o; }); }
+    return [{ dur: h.duration(), start: 0, draw: sc.draw, transition: 'cut' }];
   }
-  h.duration = function () { const sc = h._scene; if (sc.shots && sc.shots.length) return sc.shots.reduce((a, s) => a + (s.dur || 2), 0); if (sc.duration === 'audio' || (!sc.duration && h.audio)) return h.audio ? h.audio.dur : 5; return sc.duration || 5; };
+  h.duration = function () { const sc = h._scene, D = sc.duration ?? sc.dur; if (sc.shots && sc.shots.length) return sc.shots.reduce((a, s) => a + (s.dur ?? s.duration ?? 2), 0); if (D === 'audio' || (!D && h.audio)) return h.audio ? h.audio.dur : 5; return D || 5; }; // dur et duration acceptés partout
 
   function drawShot(shot, t, T, idx) {
-    h._cam = { x: h.W / 2, y: h.H / 2, zoom: 1, rot: 0, sx: 0, sy: 0 };
+    h.setStyle(h.opts.style || shot.style || h._scene.style || 'cartoon'); // un plan peut avoir son propre style
+    h._cam = { x: h.W / 2, y: h.H / 2, zoom: 1, rot: 0, sx: 0, sy: 0 }; h._bubbles = [];
     h.shot = idx; h.lt = t;
     let m = shot.draw ? shot.draw(t, h, T) : '';
     if (m == null) m = '';
+    if (h._checkBubbles) h._checkBubbles(t);
     return `<g transform="${camStr(h._cam)}">${m}</g>`;
   }
 
@@ -304,6 +322,7 @@
       const A = drawShot(prev, T - prev.start, T, i - 1);
       h._ui = k < 0.5 ? h._ui : ui;
       content = (h.TRANSITIONS[sh.transition] || h.TRANSITIONS.fade)(k, A, content);
+      h.setStyle(h.opts.style || sh.style || sc.style || 'cartoon');
     }
     return h.assemble(content);
   };

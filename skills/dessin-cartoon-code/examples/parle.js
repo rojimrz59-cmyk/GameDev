@@ -4,7 +4,7 @@
 const TEXTE = "Tu savais que les *chats* dorment seize heures par jour ? Moi aussi, je veux cette vie !";
 
 scene({
-  duration: 'audio', // durée = durée de la voix (sinon 6 s)
+  duration: 'audio', // durée = durée de la voix (sinon 5 s)
   style: 'cartoon',
   draw(t, h) {
     const dur = h.duration();

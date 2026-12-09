@@ -19,6 +19,7 @@ Sorties
 Réglages
   --style <id>           force un style (voir --styles)
   --styles               liste les styles disponibles
+  --check                vérifie l'installation (Node, Playwright/Chromium, ffmpeg, polices)
   --audio <fichier>      voix off/musique : synchro des bouches (h.voice / talk:true) + ajoutée au MP4
   --fps <n>              images par seconde (défaut 30)
   --size <WxH|vertical|square|landscape>
@@ -36,7 +37,7 @@ Réglages
 
 // ---------------------------------------------------------------- arguments
 function parseArgs(argv) {
-  const o = { _: [] }; const flags = new Set(['gif', 'styles', 'transparent', 'greenscreen', 'guides', 'keep', 'no-sheet', 'help', 'quiet']);
+  const o = { _: [] }; const flags = new Set(['check', 'gif', 'styles', 'transparent', 'greenscreen', 'guides', 'keep', 'no-sheet', 'help', 'quiet']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-o') { o.out = argv[++i]; continue; }
@@ -45,14 +46,21 @@ function parseArgs(argv) {
       const k = a.slice(2);
       if (flags.has(k)) { o[k] = true; continue; }
       const nxt = argv[i + 1];
-      if (k === 'sheet' || k === 'gallery') { if (nxt && !nxt.startsWith('--') && !/\.js$/.test(nxt)) { o[k] = nxt; i++; } else o[k] = true; continue; }
+      if (k === 'sheet' || k === 'gallery') { if (nxt && !nxt.startsWith('-') && !/\.js$/.test(nxt)) { o[k] = nxt; i++; } else o[k] = true; continue; } // valeur facultative : jamais une autre option
+      if (k === 'out') { o.out = nxt; i++; continue; }
+      if (!VALUED.has(k)) { const hint = { frame: '--still <t>', time: '--still <t>', at: '--still <t>', png: '--still <t>', image: '--still <t>', start: '--from <s>', end: '--to <s>', output: '-o <fichier>', voice: '--audio <fichier>', music: '--audio <fichier>', theme: '--style <id>', res: '--size <WxH>', resolution: '--size <WxH>', alpha: '--transparent', green: '--greenscreen' }[k];
+        console.error(`Option inconnue : --${k}${hint ? `. Voulu : ${hint} ?` : ''}  (liste : node render.js --help)`); process.exit(1); }
+      if (nxt == null || (nxt.startsWith('--') && !/^--?\d/.test(nxt))) { console.error(`L'option --${k} attend une valeur.`); process.exit(1); }
       o[k] = nxt; i++; continue;
     }
+    if (a.startsWith('-') && a.length > 1 && !/^-\d/.test(a)) { console.error(`Option inconnue : ${a}  (liste : node render.js --help)`); process.exit(1); }
     o._.push(a);
   }
   return o;
 }
+const VALUED = new Set(['out', 'still', 'style', 'audio', 'fps', 'size', 'from', 'to', 'scale', 'workers', 'crf', 'data']);
 const args = parseArgs(process.argv.slice(2));
+if (args._.length > 1) { console.error(`Un seul fichier de scène est attendu ; reçu : ${args._.join(', ')}`); process.exit(1); }
 if (args.help) { console.log(HELP); process.exit(0); }
 
 const LIB = path.join(__dirname, 'lib');
@@ -64,6 +72,27 @@ function loadPlaywright() {
   try { const root = execFileSync('npm', ['root', '-g'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); return require(path.join(root, 'playwright')); } catch (e) { /* suite */ }
   try { return require('playwright-core'); } catch (e) { /* suite */ }
   console.error('Playwright est introuvable. Installer :  npm i -g playwright && npx playwright install chromium'); process.exit(2);
+}
+async function launch(chromium) { // Chromium de Playwright, sinon un Chrome/Chromium du système (CHROME_PATH ou chemins usuels)
+  try { return await chromium.launch(); } catch (e) {
+    const cands = [process.env.CHROME_PATH, '/opt/pw-browsers/chromium', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
+    for (const c of cands) {
+      let exe = c;
+      try { if (fs.existsSync(c) && fs.statSync(c).isDirectory()) { const f = findExe(c); if (!f) continue; exe = f; } } catch (_) { continue; }
+      if (!fs.existsSync(exe)) continue;
+      try { return await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] }); } catch (_) { /* suivant */ }
+    }
+    console.error('Impossible de lancer Chromium : ' + e.message.split('\n')[0] + '\nInstaller :  npx playwright install chromium   (ou définir CHROME_PATH=/chemin/vers/chrome)');
+    process.exit(2);
+  }
+}
+function findExe(dir, depth = 0) { // cherche un binaire chrome/chromium dans un dossier
+  if (depth > 4) return null;
+  for (const n of fs.readdirSync(dir)) { const p = path.join(dir, n); let st; try { st = fs.statSync(p); } catch (_) { continue; }
+    if (st.isFile() && /^(chrome|chromium|headless_shell)(\.exe)?$/.test(n)) return p;
+    if (st.isDirectory()) { const r = findExe(p, depth + 1); if (r) return r; } }
+  return null;
 }
 function hasFfmpeg() { return spawnSync('ffmpeg', ['-version']).status === 0; }
 
@@ -139,9 +168,18 @@ async function grid(browser, items, out, cols, cellW, title) { // planche : [{bu
 
 // ---------------------------------------------------------------- programme principal
 (async () => {
+  if (args.check) { // diagnostic de l'installation
+    const ok = (c, m) => console.log((c ? 'OK   ' : 'MANQUE ') + m);
+    ok(Number(process.versions.node.split('.')[0]) >= 16, 'Node ' + process.versions.node + ' (16 ou plus)');
+    ok(hasFfmpeg(), 'ffmpeg (vidéo, audio, GIF)' + (hasFfmpeg() ? '' : ' -> apt install ffmpeg | brew install ffmpeg | winget install ffmpeg'));
+    const missing = FONT_FACES.filter(([, f]) => !fs.existsSync(path.join(FONTS, f))).map(([n]) => n); ok(!missing.length, 'polices embarquées' + (missing.length ? ' : manquent ' + missing.join(', ') : ''));
+    const { chromium } = loadPlaywright(); ok(true, 'Playwright');
+    const b = await launch(chromium); ok(true, 'Chromium ' + b.version()); await b.close();
+    console.log('Prêt.'); return;
+  }
   const { chromium } = loadPlaywright();
   if (args.styles) {
-    const b = await chromium.launch(); const p = await b.newPage(); await p.setContent('<div id="stage"></div>');
+    const b = await launch(chromium); const p = await b.newPage(); await p.setContent('<div id="stage"></div>');
     for (const f of LIB_FILES) await p.addScriptTag({ path: f });
     const list = await p.evaluate(() => h.STYLE_IDS.map((id) => [id, h.STYLES[id].label, h.STYLES[id].desc]));
     list.forEach(([id, l, d]) => console.log(`${id.padEnd(13)} ${l} : ${d}`)); await b.close(); return;
@@ -158,7 +196,7 @@ async function grid(browser, items, out, cols, cellW, title) { // planche : [{bu
   const htmlPath = path.join(tmpDir, 'page.html'); fs.writeFileSync(htmlPath, pageHtml());
   const ctx = { scenePath, htmlPath, fps, size, audio, data, seen: new Set(), quiet: !!args.quiet, opts: { transparent: !!args.transparent, greenscreen: !!args.greenscreen, guides: !!args.guides, style: args.style || null, scale: 1 } };
 
-  const browser = await chromium.launch();
+  const browser = await launch(chromium);
   // première page : informations sur la scène + validation
   let W = 1080, H = 1920;
   { const tmp = await browser.newPage(); await tmp.setContent('<div id="stage"></div>'); for (const f of LIB_FILES) await tmp.addScriptTag({ path: f }); await tmp.evaluate((d) => { window.__AUDIO = d; h.audio = d; }, audio); try { await tmp.addScriptTag({ path: scenePath }); } catch (e) { console.error('Erreur de chargement de la scène : ' + e.message); process.exit(4); } const info = await tmp.evaluate(() => ({ size: h._scene && h._scene.size })); if (size) [W, H] = size; else if (info.size) [W, H] = info.size; await tmp.close(); }
@@ -196,7 +234,7 @@ async function grid(browser, items, out, cols, cellW, title) { // planche : [{bu
 
   // ------------------------------------------------ planche d'aperçu
   if (args.sheet) {
-    const n = Number(args.sheet) > 0 ? Number(args.sheet) : 12, cols = n <= 4 ? n : n <= 9 ? 3 : 4;
+    const n = typeof args.sheet === 'string' && Number(args.sheet) > 0 ? Math.round(Number(args.sheet)) : 12, cols = n <= 4 ? n : n <= 9 ? 3 : 4; // --sheet seul : 12 images
     const prev = ctx.cap; ctx.cap = Math.min(prev, 0.4 / (pixel ? 1 : 1)); if (pixel) ctx.cap = prev; await P0.page.evaluate((c) => { h.opts.scale = c; }, ctx.cap);
     const from = Number(args.from) || 0, to = Number(args.to) || dur; const items = [];
     for (let i = 0; i < n; i++) { const t = from + ((i + 0.5) * (to - from)) / n; items.push({ buf: await frameShot(P0, t, ctx, 'jpeg'), mime: 'image/jpeg', label: `${t.toFixed(2)} s` }); }
@@ -232,7 +270,7 @@ async function grid(browser, items, out, cols, cellW, title) { // planche : [{bu
   const frameDir = args.keep ? base + '_frames' : path.join(tmpDir, 'frames'); fs.mkdirSync(frameDir, { recursive: true });
   const nW = Math.max(1, Math.min(Number(args.workers) || Math.min(4, os.cpus().length), N));
   const tStart = Date.now(); let done = 0, next = 0, lastPct = -1;
-  const pages = [P0]; for (let i = 1; i < nW; i++) { const b = await chromium.launch(); const Pi = await setupPage(b, ctx); await Pi.page.evaluate((c) => { h.opts.scale = c; }, ctx.cap); Pi.browser = b; pages.push(Pi); }
+  const pages = [P0]; for (let i = 1; i < nW; i++) { const b = await launch(chromium); const Pi = await setupPage(b, ctx); await Pi.page.evaluate((c) => { h.opts.scale = c; }, ctx.cap); Pi.browser = b; pages.push(Pi); }
   log(`Rendu de ${N} images avec ${nW} navigateur(s)…`);
   await Promise.all(pages.map(async (Pw) => {
     while (true) {

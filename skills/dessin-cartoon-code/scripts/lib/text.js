@@ -32,14 +32,24 @@
   h.layoutText = function (str, o = {}) { // -> {lines:[{words:[{text,hl,x,w,i}],w,y}], w, h, size}
     const size = o.size || 80, font = o.font || h.S.fonts.title, weight = o.weight ?? 400, maxW = o.maxW || h.W * 0.84, lh = (o.lh || 1.12) * size;
     const toks = tokens(o.upper ? String(str).toUpperCase() : str), sp = Math.max(h.textWidth(' ', size, font, weight), size * (o.space ?? 0.27)) + (o.sw || 0) * 0.75; // le contour mange l'espace
-    const lines = []; let cur = { words: [], w: 0 };
-    toks.forEach((tk, i) => {
-      const w = h.textWidth(tk.text, size, font, weight), nw = cur.words.length ? cur.w + sp + w : w;
-      if (cur.words.length && nw > maxW) { lines.push(cur); cur = { words: [], w: 0 }; }
-      cur.words.push(Object.assign({ w, i }, tk)); cur.w = cur.words.length > 1 ? cur.w + sp + w : w;
-      if (tk.br) { lines.push(cur); cur = { words: [], w: 0 }; }
-    });
-    if (cur.words.length) lines.push(cur);
+    const ws = toks.map((tk) => h.textWidth(tk.text, size, font, weight));
+    const lay = (mw) => {
+      const out = []; let cur = { words: [], w: 0 };
+      toks.forEach((tk, i) => {
+        const w = ws[i], nw = cur.words.length ? cur.w + sp + w : w;
+        if (cur.words.length && nw > mw) { out.push(cur); cur = { words: [], w: 0 }; }
+        cur.words.push(Object.assign({ w, i }, tk)); cur.w = cur.words.length > 1 ? cur.w + sp + w : w;
+        if (tk.br) { out.push(cur); cur = { words: [], w: 0 }; }
+      });
+      if (cur.words.length) out.push(cur);
+      return out;
+    };
+    let lines = lay(maxW);
+    if (lines.length > 1 && o.balance !== false) { // lignes équilibrées : plus petite largeur qui garde le même nombre de lignes (pas de mot orphelin)
+      const n = lines.length; let hi = Math.max(...lines.map((l) => l.w)), lo = Math.max(hi * 0.4, ...ws);
+      if (lay(lo).length <= n) hi = lo; else for (let k = 0; k < 10; k++) { const mid = (lo + hi) / 2; if (lay(mid).length > n) lo = mid; else hi = mid; }
+      lines = lay(hi + 0.5);
+    }
     const align = o.align || 'middle';
     lines.forEach((L, li) => { let x = align === 'start' ? 0 : align === 'end' ? -L.w : -L.w / 2; L.y = li * lh; for (const wd of L.words) { wd.x = x; x += wd.w + sp; } });
     const W = Math.max(0, ...lines.map((l) => l.w));
@@ -81,10 +91,13 @@
   // anim : pop | drop | slide | zoom | type | wave | bounce | shake | words | none ; t0 = début, out = fin (disparition)
   h.title = function (str, o = {}) {
     const t = o.t ?? h.T ?? 0, t0 = o.t0 ?? 0, anim = o.anim || 'pop', dur = o.dur ?? 0.45, kind = o.kind || 'title';
-    if (t < t0) return '';
     const st = styleOf(o, kind), L = fitLayout(str, o, st), k = h.clamp((t - t0) / dur);
-    let out = 1; if (o.out != null) out = 1 - h.clamp((t - o.out) / 0.25); if (out <= 0) return '';
     const x0 = o.x ?? h.W / 2, yc = o.y ?? h.H * 0.2, y0 = base0(yc, L);
+    if (o.ui && h._bubbles) { const hh = (L.lines.length - 1) * L.lh + 1.08 * L.size + st.sw, ax = (o.align === 'start' ? 0 : o.align === 'end' ? -L.w : -L.w / 2) - st.sw / 2; // le hook occupe cette zone : les bulles l'évitent
+      const [wx0, wy0] = toWorld(x0 + ax, yc - hh / 2), [wx1, wy1] = toWorld(x0 + ax + L.w + st.sw, yc + hh / 2); // écran -> monde (les bulles suivent la caméra)
+      h._bubbles.push({ x0: wx0, x1: wx1, y0: wy0, y1: wy1, t0, t1: o.out != null ? o.out + 0.25 : 1e9, what: 'texte « ' + String(str).replace(/\*/g, '').slice(0, 28) + ' »', ui: true }); }
+    if (t < t0) return '';
+    let out = 1; if (o.out != null) out = 1 - h.clamp((t - o.out) / 0.25); if (out <= 0) return '';
     let s = '', g = { x: x0, y: y0, r: o.r, o: out };
     const perWord = anim === 'words' || anim === 'wave' || anim === 'bounce' || anim === 'type';
     if (o.box) { const pad = st.size * 0.28, c = o.box === true ? '#ffffff' : o.box; for (const ln of L.lines) { const bx = ln.words[0].x - pad, by = ln.y - st.size * 0.86 - pad * 0.4; s += `<rect x="${R2(bx)}" y="${R2(by)}" width="${R2(ln.w + pad * 2)}" height="${R2(st.size * 1.08 + pad * 0.8)}" rx="${R2(st.size * 0.22)}" fill="${h.c(c, TX)}"/>`; } }
@@ -122,7 +135,7 @@
     if (o.box) { const pad = st.size * 0.25, c = o.box === true ? 'rgba(0,0,0,0.55)' : o.box; for (const ln of L.lines) s += `<rect x="${R2(ln.words[0].x - pad)}" y="${R2(ln.y - st.size * 0.86 - pad * 0.4)}" width="${R2(ln.w + pad * 2)}" height="${R2(st.size * 1.08 + pad * 0.8)}" rx="${R2(st.size * 0.2)}" fill="${c}"/>`; }
     for (const ln of L.lines) for (const wd of ln.words) {
       const cx = wd.x + wd.w / 2, cy = ln.y - st.size * 0.35;
-      if (mode === 'words') { const ts = t0 + (wd.i / n) * span, kk = h.clamp((t - ts) / 0.14); if (kk <= 0) continue; s += h.g(wordSvg(wd, wd.x, ln.y, st), { origin: [cx, cy], s: Math.max(0.01, h.ease.back(kk)) }); }
+      if (mode === 'words') { const per = Math.min((Math.max(0.2, t1 - t0) * 0.7) / n, o.wps ? 1 / o.wps : 0.22), ts = t0 + wd.i * per, kk = h.clamp((t - ts) / 0.14); if (kk <= 0) continue; s += h.g(wordSvg(wd, wd.x, ln.y, st), { origin: [cx, cy], s: Math.max(0.01, h.ease.back(kk)) }); } // rythme de lecture : phrase complète sur le dernier tiers
       else if (mode === 'karaoke') { // mot courant : pastille de couleur derrière (les *mots* gardent leur couleur d'accent)
         if (wd.i === cur) { const p = st.size * 0.16; s += h.g(`<rect x="${R2(wd.x - p)}" y="${R2(ln.y - st.size * 0.84)}" width="${R2(wd.w + p * 2)}" height="${R2(st.size * 1.02)}" rx="${R2(st.size * 0.2)}" fill="${o.boxColor ? h.c(o.boxColor, TX) : st.hl}" stroke="${st.stroke}" stroke-width="${R2(st.sw * 0.45)}"/>` + wordSvg(Object.assign({}, wd, { hl: false }), wd.x, ln.y, Object.assign({}, st, { fill: '#ffffff' })), { origin: [cx, cy], s: 1.06 }); }
         else s += wordSvg(wd, wd.x, ln.y, st);
@@ -164,15 +177,27 @@
 
   // ---------------------------------------------------------------- bulles de dialogue
   // h.bubble('Salut !', {x, y, to:[x,y] (pointe), kind:'speech'|'thought'|'shout'|'whisper'|'box', size, maxW, t, t0, type:true})
+  const bubbleBox = function (str, o) { // taille de la bulle (sans la dessiner)
+    const kind = o.kind || 'speech', font = o.font || h.S.fonts.text, size = (o.size || 62) * h.fontK(font), weight = /Fredoka|Comic|Patrick/.test(font) ? 700 : 400;
+    const full = h.layoutText(str, { size, font, weight, maxW: o.maxW || 640 }), mw = full.w + 1; // largeur des lignes équilibrées : la frappe (type) coupe aux mêmes endroits
+    const padX = size * 0.75, padY = size * 0.55, bw = Math.max(full.w + padX * 2, size * 3), bh = full.h + padY * 2;
+    const ext = kind === 'shout' ? [1.4, 1.55] : kind === 'thought' ? [1.15, 1.25] : [1, 1]; // encombrement réel autour du texte
+    return { kind, font, size, weight, full, mw, bw, bh, ew: bw * ext[0], eh: bh * ext[1] };
+  };
+  const toWorld = (x, y) => { const c = h._cam || { x: h.W / 2, y: h.H / 2, zoom: 1 }; return [c.x + (x - h.W / 2) / c.zoom, c.y + (y - h.H / 2) / c.zoom]; }; // sans la secousse : décision stable
+  const screenY = (y) => { const c = h._cam || { y: h.H / 2, zoom: 1 }; return h.H / 2 + (y - c.y) * c.zoom; };
+  const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.t0 < b.t1 && b.t0 < a.t1;
+  const boxAt = (B, cx, cy, o, m = 14) => ({ x0: cx - B.ew / 2 - m, x1: cx + B.ew / 2 + m, y0: cy - B.eh / 2 - m, y1: cy + B.eh / 2 + m, t0: o.t0 ?? -1e9, t1: o.t1 != null ? o.t1 + 0.2 : 1e9 });
   h.bubble = function (str, o = {}) {
-    const S = h.S, t = o.t ?? h.T ?? 0, t0 = o.t0 ?? -1e9; if (t < t0) return '';
+    const S = h.S, t = o.t ?? h.T ?? 0, t0 = o.t0 ?? -1e9;
+    const B = bubbleBox(str, o), { kind, font, size, weight, full, mw, bw, bh } = B;
+    const cx = o.x ?? h.W / 2, cy = o.y ?? h.H * 0.3, to = o.to || [cx - bw * 0.2, cy + bh / 2 + 110];
+    if (h._bubbles && o.register !== false) h._bubbles.push(Object.assign(boxAt(B, cx, cy, o, 0), { what: 'bulle « ' + String(str).slice(0, 28) + ' »', bubble: true })); // mémorisée même invisible : h.say évite ce qui est affiché en même temps
+    if (t < t0) return '';
     if (o.t1 != null && t > o.t1 + 0.2) return '';
-    const kind = o.kind || 'speech', font = o.font || S.fonts.text, size = (o.size || 54) * h.fontK(font), weight = /Fredoka|Comic|Patrick/.test(font) ? 700 : 400;
     let txt = String(str);
     if (o.type) { const n = Math.floor((t - t0) * (o.cps || 22)); txt = txt.slice(0, Math.max(0, n)); }
-    const full = h.layoutText(str, { size, font, weight, maxW: o.maxW || 560 }), L = h.layoutText(txt || ' ', { size, font, weight, maxW: o.maxW || 560 });
-    const padX = size * 0.75, padY = size * 0.55, bw = Math.max(full.w + padX * 2, size * 3), bh = full.h + padY * 2;
-    const cx = o.x ?? h.W / 2, cy = o.y ?? h.H * 0.3, to = o.to || [cx - bw * 0.2, cy + bh / 2 + 110];
+    const L = h.layoutText(txt || ' ', { size, font, weight, maxW: mw, balance: false });
     const fill = o.color || 'white', k = h.clamp((t - t0) / 0.28), sc = t0 < -1e8 ? 1 : Math.max(0.01, h.ease.back(k));
     const out = o.t1 != null ? 1 - h.clamp((t - o.t1) / 0.2) : 1;
     let shape = '', extra = '';
@@ -182,7 +207,8 @@
     let base;
     if (horiz) { const ex = dx > 0 ? x0 + bw - 12 : x0 + 12, by = h.clamp(to[1], y0 + 30, y0 + bh - 30); base = [[ex, by - 26], [ex, by + 26]]; }
     else { const ey = dy > 0 ? y0 + bh - 12 : y0 + 12, bx = h.clamp(cx + dx * 0.35, x0 + 40, x0 + bw - 40); base = [[bx - 28, ey], [bx + 28, ey]]; }
-    const tail = P.poly([base[0], [to[0], to[1]], base[1]]);
+    const tri = [base[0], [to[0], to[1]], base[1]], cross = (tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]) - (tri[2][0] - tri[0][0]) * (tri[1][1] - tri[0][1]);
+    const tail = P.poly(cross < 0 ? tri.reverse() : tri); // même sens de parcours que le corps : sinon la zone commune devient un trou (règle nonzero)
     if (kind === 'speech' || kind === 'whisper' || kind === 'box') {
       const body = P.rect(x0, y0, bw, bh, kind === 'box' ? 10 : Math.min(bh / 2, size * 0.9));
       if (kind === 'box') shape = h.shape(body, o.color || '#fff6c8', { shade: false, ui: true });
@@ -204,9 +230,31 @@
     h.lastBubble = { x: cx, y: cy, w: bw, h: bh };
     return h.g(s, { origin: [to[0], to[1]], s: sc, o: out });
   };
+  h._checkBubbles = function (t) { // appelé à la fin de chaque plan : signale bulle/bulle et bulle/hook qui se chevauchent à l'écran
+    const L = h._bubbles || []; if (L.length < 2) return;
+    const vis = L.filter((b) => t >= b.t0 && t <= b.t1);
+    for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+      const a = vis[i], b = vis[j]; if (!a.bubble && !b.bubble) continue;
+      const ix = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), iy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (ix > 24 && iy > 24) console.warn(`Chevauchement : ${a.what} recouvre ${b.what}. Raccourcis le texte, éloigne le personnage du haut de l'image, décale le hook (y) ou place la bulle avec x, y.`);
+    }
+  };
   h.say = function (who, str, o = {}) { // bulle placée au-dessus du personnage (who = h.last juste après h.char, ou null = dernier dessiné)
     const L = who && who.head ? who : h.last || {}, hd = L.head || [h.W / 2, h.H / 2], R = L.R || 100, side = o.side ?? (hd[0] > h.W / 2 ? -1 : 1);
-    const bx = h.clamp(o.x ?? hd[0] + side * R * 1.2, 300, h.W - 300), by = o.y ?? hd[1] - R * 2.1 - 60;
+    const B = bubbleBox(str, o), c = h._cam || { x: h.W / 2, zoom: 1 }, z = c.zoom || 1; // bornes calculées à l'écran (la caméra peut zoomer)
+    const xMin = c.x - h.W / (2 * z) + B.ew / 2 + 40 / z, xMax = c.x + h.W / (2 * z) - B.ew / 2 - 40 / z, inX = (x) => x >= xMin - 0.5 && x <= xMax + 0.5;
+    const X = (sd) => (xMin > xMax ? c.x : h.clamp(hd[0] + sd * R * 1.2, xMin, xMax)), Y = hd[1] - R * 1.5 - 30 - B.eh / 2;
+    let bx = o.x ?? X(side), by = o.y ?? Y;
+    if (o.x == null && o.y == null && h._bubbles && h._bubbles.length) { // évite les bulles et le hook déjà posés dans le plan, aux mêmes instants
+      const zone = (sx0, sy0, sx1, sy1) => { const [x0, y0] = toWorld(sx0, sy0), [x1, y1] = toWorld(sx1, sy1); return { x0, y0, x1, y1, t0: -1e9, t1: 1e9 }; };
+      const obst = h._bubbles.concat([zone(h.W * 0.865, h.H * 0.38, h.W, h.H * 0.8), zone(0, h.H * 0.8, h.W, h.H)]); // + boutons et légende TikTok
+      const cost = (x, y) => { const a = boxAt(B, x, y, o); let c = 0; for (const b of obst) if (overlaps(a, b)) c += (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * (Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)); return c; };
+      const cands = [[X(side), Y], [X(-side), Y], [X(0), Y]];
+      for (const b of h._bubbles) cands.push([X(side), b.y0 - 24 - B.eh / 2], [X(-side), b.y0 - 24 - B.eh / 2]);
+      for (const sd of [side, -side]) { const x = hd[0] + sd * (R * 1.25 + B.ew / 2 + 20); if (inX(x)) cands.push([x, hd[1] - R * 0.9]); } // à côté de la tête, si elle tient à l'écran
+      const ok = cands.filter(([, y]) => screenY(y - B.eh / 2) > h.H * 0.075).map(([x, y]) => [x, y, cost(x, y)]);
+      if (ok.length) { const best = ok.find((c) => c[2] === 0) || ok.reduce((m, c) => (c[2] < m[2] ? c : m)); [bx, by] = best; }
+    }
     const dx = bx - hd[0], dy = by - hd[1], d = Math.hypot(dx, dy) || 1, to = [hd[0] + (dx / d) * R * 1.12, hd[1] + (dy / d) * R * 1.12];
     return h.bubble(str, Object.assign({ to }, o, { x: bx, y: by }));
   };
@@ -233,7 +281,7 @@
   const fmt = (v, dec = 0) => { const s = Math.abs(v).toFixed(dec).split('.'); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (v < 0 ? '-' : '') + s.join(','); };
   h.counter = function (t, o = {}) { const v = h.lerp(o.from ?? 0, o.to ?? 100, h.ease.out(h.k(t, o.t0 ?? 0, o.t1 ?? 1.5, 'linear'))); return h.text((o.prefix || '') + fmt(v, o.decimals || 0) + (o.suffix || ''), Object.assign({ size: 130 }, o)); };
   h.label = function (str, o = {}) { // petite étiquette + flèche vers une cible
-    const size = o.size || 44, font = h.S.fonts.text, w = h.textWidth(str, size, font, 700) + size * 1.1, hh = size * 1.6, x = o.x ?? h.W / 2, y = o.y ?? h.H / 2;
+    const font = h.S.fonts.text, size = (o.size || 44) * h.fontK(font), w = h.textWidth(str, size, font, 700) + size * 1.1, hh = size * 1.6, x = o.x ?? h.W / 2, y = o.y ?? h.H / 2;
     let s = '';
     if (o.to) { const [tx, ty] = o.to, ang = Math.atan2(ty - y, tx - x), ex = tx - Math.cos(ang) * 20, ey = ty - Math.sin(ang) * 20; s += h.line(`M${R2(x)},${R2(y)} Q${R2((x + ex) / 2 + 40)},${R2((y + ey) / 2 - 40)} ${R2(ex)},${R2(ey)}`, { w: 1.2 }) + h.shape(P.poly([[tx, ty], [ex - Math.cos(ang - 0.5) * 30, ey - Math.sin(ang - 0.5) * 30], [ex - Math.cos(ang + 0.5) * 30, ey - Math.sin(ang + 0.5) * 30]]), h.S.ink, { shade: false, lw: 0.4 }); }
     s += h.shape(P.rect(x - w / 2, y - hh / 2, w, hh, hh / 2), o.color || '#ffd23f', { shade: false, ui: true }) + `<text x="${R2(x)}" y="${R2(y + size * 0.36)}" font-family="${h.ff(font)}" font-weight="700" font-size="${size}" text-anchor="middle" fill="${h.c(o.textColor || h.S.ink, TX)}">${h.esc(str)}</text>`;
