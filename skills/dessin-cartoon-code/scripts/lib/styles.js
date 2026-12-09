@@ -23,12 +23,12 @@
       return `url(#${id})`;
     },
     stripes(c1 = 'red', c2 = 'white', o = {}) {
-      const w = o.w ?? 26, a = o.angle ?? 0, A = h.c(c1), B = h.c(c2), id = `ps${pid(A)}${pid(B)}${w}${a}`;
+      const w = o.w ?? 26, a = o.angle ?? 0, A = h.c(c1, o), B = h.c(c2, o), id = `ps${pid(A)}${pid(B)}${w}${a}`;
       h.def(id, `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w * 2}" height="${w * 2}" patternTransform="rotate(${a})"><rect width="${w * 2}" height="${w * 2}" fill="${B}"/><rect width="${w * 2}" height="${w}" fill="${A}"/></pattern>`);
       return `url(#${id})`;
     },
     polka(c1 = 'pink', c2 = 'white', o = {}) {
-      const s = o.size ?? 44, A = h.c(c1), B = h.c(c2), id = `pp${pid(A)}${pid(B)}${s}`;
+      const s = o.size ?? 44, A = h.c(c1, o), B = h.c(c2, o), id = `pp${pid(A)}${pid(B)}${s}`;
       h.def(id, `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${s}" height="${s}"><rect width="${s}" height="${s}" fill="${B}"/><circle cx="${s / 4}" cy="${s / 4}" r="${s / 8}" fill="${A}"/><circle cx="${(s * 3) / 4}" cy="${(s * 3) / 4}" r="${s / 8}" fill="${A}"/></pattern>`);
       return `url(#${id})`;
     },
@@ -172,12 +172,14 @@
     const shift = S.fillShift && !o.bg ? ` transform="translate(${S.fillShift[0]} ${S.fillShift[1]})"` : '';
     const fop = S.fillOpacity && !o.bg ? ` fill-opacity="${S.fillOpacity}"` : '';
     const fr = o.evenodd ? ' fill-rule="evenodd"' : '';
+    const lwU = (o.lw ?? 1) * S.lw; // o.union : sous-chemins qui se chevauchent (feuillage, nuage) -> un seul contour extérieur
+    if (o.union && lwU > 0 && o.line !== false) out += `<path d="${d}" fill="none" stroke="${lineColor(col, o)}" stroke-width="${R2(lwU * 2)}" stroke-linejoin="round"/>`;
     out += `<path d="${d}" fill="${paint}"${fr}${shift}${fop}/>`;
     if (S.fillMode === 'watercolor' && !o.bg && h.isColor(col)) out += `<path d="${d}" fill="none" stroke="${h.darken(col, 0.18)}" stroke-width="7" opacity="0.32"${shift}/>`;
     if (o.shade !== false && !o.bg && h.isColor(col)) out += shadeMarkup(d, col, o);
     if (o.shine && !o.bg) { const b = h.bbox(d); out += `<ellipse cx="${R2(b.x + b.width * 0.3)}" cy="${R2(b.y + b.height * 0.27)}" rx="${R2(b.width * 0.1)}" ry="${R2(b.height * 0.065)}" transform="rotate(-35 ${R2(b.x + b.width * 0.3)} ${R2(b.y + b.height * 0.27)})" fill="#fff" opacity="${S.fillMode === 'tone' ? 1 : 0.8}"/>`; }
     const lw = (o.lw ?? 1) * S.lw * (o.bg ? 0.75 : 1);
-    if (lw > 0 && o.line !== false) {
+    if (lw > 0 && o.line !== false && !o.union) {
       const lc = lineColor(col, o);
       out += `<path d="${d}" fill="none" stroke="${lc}" stroke-width="${R2(lw)}" stroke-linejoin="round" stroke-linecap="round"${S.lineOpacity < 1 ? ` opacity="${S.lineOpacity}"` : ''}/>`;
       if (S.sketchy && !o.bg) out += `<path d="${d}" fill="none" stroke="${lc}" stroke-width="${R2(lw * 0.55)}" opacity="0.55" transform="translate(2.5 -1.8) rotate(0.6)"/>`;
@@ -289,7 +291,7 @@
     label: '', desc: '', palette: {}, tone: null,
     ink: '#1e1b2e', inkMode: 'fixed', lw: 6, lineW: 5, lineOpacity: 1,
     fillMode: 'flat', wash: 0.14, paper: '#ffffff', fillOpacity: null, fillShift: null,
-    shadeMode: 'cel', shadeK: 0.2, shadeOpacity: null, shadeColor: (c) => h.cmix(h.darken(c, 0.16), '#3b2a6b', 0.16), hl: 0, light: [-0.6, -0.8],
+    shadeMode: 'cel', shadeK: 0.2, shadeOpacity: null, shadeColor: (c) => { const [r, g, b] = h.rgb(c); return h.hex([r * 0.85, g * 0.79, b * 0.88]); }, hl: 0, light: [-0.6, -0.8],
     paperShadow: false, softShadow: false, sketchy: false, crisp: false, bgMode: 'normal',
     step: 0, boil: 8, jitter: 0, pixel: 0, wobble: null, rough: 0, glow: 0,
     under: 'plain', over: [],
@@ -317,8 +319,8 @@
     neon: { label: 'Néon synthwave', desc: 'Fond nuit, tubes lumineux, halo, magenta et cyan.', lw: 5, lineW: 4.5, ink: '#7ff6ff', inkMode: 'neon', fillMode: 'neon', shadeMode: 'none', glow: 0.7, under: 'dark', tone: T.boost, sky: 'synth', char: { eyes: 'cartoon', body: 'normal', nose: 'none', blush: false }, fonts: { title: 'Tilt Neon', text: 'Tilt Neon', sfx: 'Tilt Neon' }, text: { fill: '#ffffff', stroke: '#ff2bd6', hl: '#7ff6ff' } },
     papier: { label: 'Papier découpé', desc: 'Formes en papier superposées avec ombres, bords irréguliers, animation image par image.', lw: 0, lineW: 4.5, ink: '#2a2230', paperShadow: true, shadeMode: 'none', tone: T.muted, wobble: { scale: 3, freq: 0.06 }, boil: 0, step: 10, jitter: 1.4, paper: '#efe6d6', over: [['paper', 0.5]], char: { eyes: 'dot', body: 'chibi', nose: 'none', blush: true }, fonts: { title: 'Luckiest Guy', text: 'Fredoka', sfx: 'Luckiest Guy' } },
     pate: { label: 'Pâte à modeler', desc: 'Volumes en dégradé, ombres douces, aucun contour, saccade de stop-motion.', lw: 0, lineW: 6, ink: '#2a1d18', fillMode: 'clay', shadeMode: 'none', softShadow: true, step: 12, jitter: 1.2, over: [['grain', 0.05], ['vignette', 0.3]], tone: (c) => h.saturate(c, 0.05), char: { eyes: 'bead', body: 'chibi', nose: 'ball', blush: false }, fonts: { title: 'Fredoka', text: 'Fredoka', sfx: 'Luckiest Guy' } },
-    silhouette: { label: 'Silhouette / ombres chinoises', desc: 'Formes noires sur ciel de coucher de soleil, décors en couches de profondeur.', lw: 0, lineW: 0, ink: '#120a1c', shadeMode: 'none', sky: 'sunset', tone: (c, o) => (o && o.bg ? h.cmix('#120a1c', '#9a4a6a', h.clamp(o.depth ?? 0.4) * 0.85) : '#120a1c'), char: { eyes: 'cartoon', body: 'normal', nose: 'none', blush: false }, fonts: { title: 'Luckiest Guy', text: 'Fredoka', sfx: 'Luckiest Guy' } },
-    blueprint: { label: 'Plan technique', desc: 'Traits blancs sur bleu quadrillé, façon schéma d’ingénieur.', lw: 3, lineW: 3, ink: '#eef6ff', fillMode: 'paper', paper: '#1d5aa6', shadeMode: 'none', under: 'blueprint', bgMode: 'outline', char: { eyes: 'dot', body: 'normal', nose: 'arc', blush: false }, fonts: { title: 'JetBrains Mono', text: 'JetBrains Mono', sfx: 'JetBrains Mono' }, text: { fill: '#eef6ff', stroke: '#1d5aa6', hl: '#ffe680' } },
+    silhouette: { label: 'Silhouette / ombres chinoises', desc: 'Formes noires sur ciel de coucher de soleil, décors en couches de profondeur.', lw: 0, lineW: 0, ink: '#120a1c', shadeMode: 'none', sky: 'sunset', tone: (c, o) => (o && (o.text || o.ui) ? c : o && o.bg ? h.cmix('#120a1c', '#9a4a6a', (1 - h.clamp(o.depth ?? 0.4)) * 0.85) : '#120a1c'), char: { eyes: 'cartoon', body: 'normal', nose: 'none', blush: false }, fonts: { title: 'Luckiest Guy', text: 'Fredoka', sfx: 'Luckiest Guy' } },
+    blueprint: { label: 'Plan technique', desc: 'Traits blancs sur bleu quadrillé, façon schéma d’ingénieur.', lw: 3, lineW: 3, ink: '#eef6ff', fillMode: 'paper', paper: '#1d5aa6', shadeMode: 'none', under: 'blueprint', bgMode: 'outline', char: { eyes: 'dot', body: 'normal', nose: 'arc', blush: false }, fonts: { title: 'Patrick Hand', text: 'Patrick Hand', sfx: 'Patrick Hand' }, text: { fill: '#eef6ff', stroke: '#1d5aa6', hl: '#ffe680' } },
     gravure: { label: 'Gravure / linogravure', desc: 'Encre noire sur papier crème, ombres en hachures croisées, rouge d’imprimerie.', lw: 6, lineW: 5, ink: '#1a1410', fillMode: 'tone', toneKind: 'lines', keepRed: '#b3261e', tone: (c) => c, paper: '#efe4cc', shadeMode: 'cross', shadeK: 0.26, hatchInk: '#1a1410', wobble: { scale: 2.5, freq: 0.05 }, boil: 0, over: [['paper', 0.45]], char: { eyes: 'dot', body: 'normal', nose: 'arc', blush: false }, fonts: { title: 'Luckiest Guy', text: 'Comic Neue', sfx: 'Bangers' }, text: { fill: '#efe4cc', stroke: '#1a1410', hl: '#b3261e' } },
     meme: { label: 'Meme MS Paint', desc: 'Dessin volontairement moche : pixels crénelés, couleurs de Paint, trait à la souris.', crisp: true, lw: 4, lineW: 4, ink: '#000000', tone: (c) => h.nearest(c, PAL_PAINT), shadeMode: 'none', wobble: { scale: 10, freq: 0.01 }, boil: 3, char: { eyes: 'googly', body: 'normal', nose: 'none', blush: false }, fonts: { title: 'Comic Neue', text: 'Comic Neue', sfx: 'Comic Neue' }, text: { fill: '#ffffff', stroke: '#000', hl: '#fff200' } },
     sticker: { label: 'Sticker', desc: 'Cartoon détouré d’un épais liseré blanc avec ombre, comme un autocollant.', sticker: true, lw: 6, hl: 0.04, fonts: { title: 'Luckiest Guy', text: 'Fredoka', sfx: 'Bangers' } },

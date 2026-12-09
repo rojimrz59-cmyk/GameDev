@@ -29,7 +29,7 @@ Réglages
   --greenscreen          fond vert #00ff00 pour incrustation (CapCut : Incrustation > Clé chroma)
   --guides               affiche les zones masquées par l'interface TikTok (aperçus)
   --crf <n>              qualité x264 (défaut 18 ; plus bas = meilleur)
-  --data <fichier.json>  données accessibles dans la scène via h.data
+  --data <json|fichier>  données accessibles dans la scène via h.data
   --keep                 garde les images intermédiaires
   --no-sheet             pas de planche de contrôle après la vidéo
 `;
@@ -153,7 +153,7 @@ async function grid(browser, items, out, cols, cellW, title) { // planche : [{bu
   let size = null;
   if (args.size) { const m = { vertical: [1080, 1920], story: [1080, 1920], square: [1080, 1080], landscape: [1920, 1080], youtube: [1920, 1080] }[args.size]; size = m || args.size.split('x').map(Number); }
   const audio = args.audio ? audioEnvelope(path.resolve(args.audio), fps) : null;
-  const data = args.data ? JSON.parse(fs.readFileSync(path.resolve(args.data), 'utf8')) : {};
+  const data = args.data ? JSON.parse(/^\s*[\[{]/.test(args.data) ? args.data : fs.readFileSync(path.resolve(args.data), 'utf8')) : {};
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dcc-'));
   const htmlPath = path.join(tmpDir, 'page.html'); fs.writeFileSync(htmlPath, pageHtml());
   const ctx = { scenePath, htmlPath, fps, size, audio, data, seen: new Set(), quiet: !!args.quiet, opts: { transparent: !!args.transparent, greenscreen: !!args.greenscreen, guides: !!args.guides, style: args.style || null, scale: 1 } };
@@ -187,7 +187,8 @@ async function grid(browser, items, out, cols, cellW, title) { // planche : [{bu
     const fmt = 'png'; const outs = [];
     for (const t of times) {
       const buf = await frameShot(P0, t, ctx, fmt);
-      let out = args.out && times.length === 1 ? path.resolve(args.out) : `${base}_${String(t).replace('.', 'p')}s.png`;
+      const tag = `${String(t).replace('.', 'p')}s`;
+      let out = args.out ? (times.length === 1 ? path.resolve(args.out) : path.resolve(args.out).replace(/(\.png)?$/i, `_${tag}.png`)) : `${base}_${tag}.png`;
       fs.writeFileSync(out, buf); if (pixel) upscale(out, outW, outH); outs.push(out);
     }
     log('Image(s) : ' + outs.join(', ')); await browser.close(); return;

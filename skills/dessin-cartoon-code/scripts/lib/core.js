@@ -206,6 +206,7 @@
     return `<g${a}>${m}</g>`;
   };
   h.at = (x, y, m, o = {}) => h.g(m, Object.assign({}, o, { x, y }));
+  h.ff = (f) => `'${String(f).replace(/['"]/g, '')}', 'Fredoka', sans-serif`; // famille de police CSS sûre (« Press Start 2P » commence par un chiffre)
   h.esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // ---------------------------------------------------------------- defs, identifiants, mesures
