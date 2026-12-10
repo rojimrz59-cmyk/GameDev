@@ -1,5 +1,5 @@
 ---
-name: dessin-cartoon-code
+name: dessin-tiktok
 description: >-
   Dessine n'importe quoi en code (SVG vectoriel) et l'anime en vidéo cartoon verticale pour TikTok, Reels et Shorts (MP4 1080x1920, PNG, GIF, fond transparent ou vert), dans 24 styles (cartoon TV, anime, manga, kawaii, comics, pixel art, crayon d'enfant, aquarelle, croquis, craie, néon, pâte à modeler, papier découpé, rubber hose 1930, silhouette, gravure, estampe, meme MS Paint...). Personnages paramétrables (humains, animaux, créatures) avec expressions, poses, marche, synchro labiale sur une voix off, 87 objets, 22 décors, effets, accroches, sous-titres karaoké, bulles. Utilise ce skill dès que l'utilisateur veut un dessin, une illustration, un personnage, une mascotte, une scène, un dessin animé, une animation, une vidéo cartoon, un short animé, un sticker ou un meme dessiné, ou dit « dessine-moi », même sans parler de code ni de TikTok. En anglais : draw anything with code, 2D cartoon animation, animated TikTok video, character lip sync, many art styles.
 compatibility: Node 16+, Playwright avec Chromium (ou Chrome via CHROME_PATH), ffmpeg pour la vidéo, l'audio et le GIF.
