@@ -1,9 +1,9 @@
 ---
-name: studio-tiktok
-description: Studio TikTok complet, méthode de bout en bout pour concevoir, tourner, monter, publier et analyser des vidéos TikTok qui performent et faire grandir un compte - niche, positionnement, profil, idées, hooks, scripts minutés, tournage, montage pour la rétention, légende, SEO et hashtags, horaires, analytics TikTok Studio, diagnostic de vidéo qui flop, plan 30 jours, monétisation en France (Creator Rewards, TikTok Shop, LIVE, partenariats, clipping), règles TikTok et droit français. À utiliser dès que l'utilisateur veut percer, grossir ou relancer un compte TikTok, demande une idée de vidéo, un hook, un script, une fiche de tournage, des conseils de montage, une légende ou des hashtags, se demande pourquoi ses vues stagnent, partage des stats ou une capture d'analytics, veut un calendrier de contenu ou veut gagner de l'argent avec TikTok, même sans dire « skill », et aussi pour Reels et Shorts en format vertical.
+name: algo-tiktok
+description: Algo TikTok, méthode complète de bout en bout pour concevoir, tourner, monter, publier et analyser des vidéos TikTok qui performent et faire grandir un compte - niche, positionnement, profil, idées, hooks, scripts minutés, tournage, montage pour la rétention, légende, SEO et hashtags, horaires, analytics TikTok Studio, diagnostic de vidéo qui flop, plan 30 jours, monétisation en France (Creator Rewards, TikTok Shop, LIVE, partenariats, clipping), règles TikTok et droit français. À utiliser dès que l'utilisateur veut percer, grossir ou relancer un compte TikTok, demande une idée de vidéo, un hook, un script, une fiche de tournage, des conseils de montage, une légende ou des hashtags, se demande pourquoi ses vues stagnent, partage des stats ou une capture d'analytics, veut un calendrier de contenu ou veut gagner de l'argent avec TikTok, même sans dire « skill », et aussi pour Reels et Shorts en format vertical.
 ---
 
-# Studio TikTok : de l'idée à la vidéo qui perce
+# Algo TikTok : de l'idée à la vidéo qui perce
 
 Ce skill fait de Claude un directeur de création, un stratège et un analyste TikTok. Il couvre toute la chaîne : stratégie du compte → idée → hook → script → tournage → montage → publication → mesure → itération → monétisation.
 

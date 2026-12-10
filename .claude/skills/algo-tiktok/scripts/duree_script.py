@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-duree_script.py : vérifie un script TikTok avant tournage (studio-tiktok).
+duree_script.py : vérifie un script TikTok avant tournage (algo-tiktok).
 
 Ce qu'il mesure :
   - durée parlée estimée (débit par défaut 2,7 mots/s ≈ 160 mots/min, FR dynamique),

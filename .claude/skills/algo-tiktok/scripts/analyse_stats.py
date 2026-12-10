@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-analyse_stats.py : diagnostic d'un lot de vidéos TikTok (studio-tiktok).
+analyse_stats.py : diagnostic d'un lot de vidéos TikTok (algo-tiktok).
 
 Lit un CSV (séparateur , ; ou tabulation, décimales à virgule acceptées)
 et produit un rapport Markdown :
